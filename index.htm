@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Etkinlik / Konser Sitesi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class'
+        }
+    </script>
+    <style>
+        /* Slider fade + drag */
+        
+        .fade {
+            opacity: 0;
+            transition: opacity 1s ease-in-out;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .fade.active {
+            opacity: 1;
+            position: relative;
+        }
+        /* Kart hover animasyonu */
+        
+        .event-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .event-card:hover {
+            transform: translateY(-5px) scale(1.03);
+            box-shadow: 0 15px 25px rgba(0, 0, 0, 0.2);
+        }
+        /* Bilet buton hover */
+        
+        .ticket-btn {
+            transition: transform 0.2s, box-shadow 0.2s, background-color 0.2s;
+        }
+        
+        .ticket-btn:hover {
+            transform: translateY(-2px) scale(1.05);
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.3);
+            background-color: #7e22ce;
+            /* Tailwind purple-800 */
+        }
+        /* Pagination noktaları */
+        
+        .dot {
+            height: 12px;
+            width: 12px;
+            margin: 0 4px;
+            background-color: #bbb;
+            border-radius: 50%;
+            display: inline-block;
+            transition: background-color 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .dot.active {
+            background-color: #6b21a8;
+        }
+        /* Modal */
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .modal.active {
+            display: flex;
+        }
+        
+        .modal-content {
+            background: white;
+            padding: 2rem;
+            border-radius: 0.5rem;
+            max-width: 500px;
+            width: 90%;
+            position: relative;
+        }
+        
+        .modal-close {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1.5rem;
+        }
+        
+        .dark .modal-content {
+            background: #1f2937;
+            color: white;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-100 font-sans transition-colors duration-500">
+
+    <!-- Navbar -->
+    <header class="bg-white shadow-md dark:bg-gray-900 dark:text-white">
+        <div class="container mx-auto flex justify-between items-center p-4">
+            <h1 class="text-2xl font-bold text-purple-600 dark:text-purple-400">KonserFest</h1>
+            <nav class="space-x-4">
+                <a href="#" class="text-gray-700 dark:text-gray-300 hover:text-purple-600 dark:hover:text-purple-400">Ana Sayfa</a>
+                <a href="#" class="text-gray-700 dark:text-gray-300 hover:text-purple-600 dark:hover:text-purple-400">Program</a>
+                <a href="#" class="text-gray-700 dark:text-gray-300 hover:text-purple-600 dark:hover:text-purple-400">Bilet</a>
+                <button id="darkToggle" class="px-2 py-1 border rounded text-gray-700 dark:text-gray-300">🌓</button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Slider -->
+    <section class="my-6 relative h-64 md:h-96 overflow-hidden">
+        <div class="container mx-auto h-full relative" id="sliderContainer">
+            <img src="konser sahnesi.jpg" class="fade active">
+            <img src="enstrüman.jpg" class="fade">
+            <img src="konseralanı.jpg" class="fade">
+        </div>
+        <div class="flex justify-center mt-2 space-x-2">
+            <button onclick="prevSlide()" class="px-3 py-1 bg-purple-600 text-white rounded">◀</button>
+            <button onclick="nextSlide()" class="px-3 py-1 bg-purple-600 text-white rounded">▶</button>
+        </div>
+        <div class="flex justify-center mt-2" id="dotsContainer"></div>
+    </section>
+
+    <!-- Sahne Seçimi -->
+    <section class="my-6">
+        <div class="container mx-auto">
+            <h2 class="text-xl font-semibold mb-4 dark:text-white">Sahne Seçimi</h2>
+            <div class="flex gap-4 flex-wrap">
+                <button class="filter-btn px-4 py-2 bg-purple-600 text-white rounded hover:bg-purple-700" data-stage="all">Tümü</button>
+                <button class="filter-btn px-4 py-2 bg-gray-200 text-gray-700 rounded hover:bg-gray-300" data-stage="Ana Arena">Ana Arena</button>
+                <button class="filter-btn px-4 py-2 bg-gray-200 text-gray-700 rounded hover:bg-gray-300" data-stage="Sahne 1">Sahne 1</button>
+                <button class="filter-btn px-4 py-2 bg-gray-200 text-gray-700 rounded hover:bg-gray-300" data-stage="Sahne 2">Sahne 2</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Program Tablosu -->
+    <section class="my-6">
+        <div class="container mx-auto">
+            <h2 class="text-xl font-semibold mb-4 dark:text-white">Etkinlik Programı</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="eventsGrid">
+                <div class="event-card bg-white rounded shadow p-4" data-stage="Ana Arena" data-title="Rock Konseri" data-time="20:00" data-desc="Rock müziğin efsaneleri sahnede!">
+                    <h3 class="font-bold text-lg mb-2">Rock Konseri</h3>
+                    <p class="text-gray-600 mb-2 dark:text-gray-300">Ana Arena - 20:00</p>
+                    <button class="w-full ticket-btn bg-purple-600 text-white py-2 rounded">Bilet Al</button>
+                </div>
+                <div class="event-card bg-white rounded shadow p-4" data-stage="Sahne 1" data-title="Caz Gecesi" data-time="21:30" data-desc="Caz müziği ile büyüleyici bir akşam.">
+                    <h3 class="font-bold text-lg mb-2">Caz Gecesi</h3>
+                    <p class="text-gray-600 mb-2 dark:text-gray-300">Sahne 1 - 21:30</p>
+                    <button class="w-full ticket-btn bg-purple-600 text-white py-2 rounded">Bilet Al</button>
+                </div>
+                <div class="event-card bg-white rounded shadow p-4" data-stage="Sahne 2" data-title="Elektronik Parti" data-time="22:00" data-desc="Enerjik elektronik müzikle dans gecesi.">
+                    <h3 class="font-bold text-lg mb-2">Elektronik Parti</h3>
+                    <p class="text-gray-600 mb-2 dark:text-gray-300">Sahne 2 - 22:00</p>
+                    <button class="w-full ticket-btn bg-purple-600 text-white py-2 rounded">Bilet Al</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-white mt-6 py-4 shadow-inner dark:bg-gray-900 dark:text-gray-300">
+        <div class="container mx-auto text-center">
+            &copy; 2025 KonserFest. Tüm hakları saklıdır.
+        </div>
+    </footer>
+
+    <!-- Modal -->
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <span class="modal-close">&times;</span>
+            <h3 id="modalTitle" class="font-bold text-xl mb-2"></h3>
+            <p id="modalTime" class="mb-2"></p>
+            <p id="modalDesc"></p>
+        </div>
+    </div>
+
+    <script>
+        // Slider
+        const slides = document.querySelectorAll('.fade');
+        let slideIndex = 0;
+
+        // Pagination
+        const dotsContainer = document.getElementById('dotsContainer');
+        slides.forEach((_, i) => {
+            const dot = document.createElement('span');
+            dot.classList.add('dot');
+            if (i === 0) dot.classList.add('active');
+            dot.addEventListener('click', () => showSlide(i));
+            dotsContainer.appendChild(dot);
+        });
+        const dots = document.querySelectorAll('.dot');
+
+        function showSlide(i) {
+            slides.forEach(s => s.classList.remove('active'));
+            dots.forEach(d => d.classList.remove('active'));
+            slideIndex = (i + slides.length) % slides.length;
+            slides[slideIndex].classList.add('active');
+            dots[slideIndex].classList.add('active');
+        }
+
+        function nextSlide() {
+            showSlide(slideIndex + 1);
+        }
+
+        function prevSlide() {
+            showSlide(slideIndex - 1);
+        }
+        setInterval(nextSlide, 5000);
+
+        // Slider swipe/drag
+        const sliderContainer = document.getElementById('sliderContainer');
+        let startX = 0;
+        sliderContainer.addEventListener('touchstart', e => {
+            startX = e.touches[0].clientX;
+        });
+        sliderContainer.addEventListener('touchend', e => {
+            const endX = e.changedTouches[0].clientX;
+            if (endX - startX > 50) prevSlide();
+            else if (startX - endX > 50) nextSlide();
+        });
+        sliderContainer.addEventListener('mousedown', e => {
+            startX = e.clientX;
+        });
+        sliderContainer.addEventListener('mouseup', e => {
+            const endX = e.clientX;
+            if (endX - startX > 50) prevSlide();
+            else if (startX - endX > 50) nextSlide();
+        });
+
+        // Sahne filtreleme
+        const filterButtons = document.querySelectorAll('.filter-btn');
+        const eventCards = document.querySelectorAll('.event-card');
+        filterButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const stage = btn.getAttribute('data-stage');
+                eventCards.forEach(card => {
+                    if (stage === 'all' || card.getAttribute('data-stage') === stage) card.classList.remove('hidden');
+                    else card.classList.add('hidden');
+                });
+            });
+        });
+
+        // Dark Mode toggle
+        const darkToggle = document.getElementById('darkToggle');
+        darkToggle.addEventListener('click', () => {
+            document.documentElement.classList.toggle('dark');
+        });
+
+        // Modal
+        const modal = document.getElementById('modal');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalTime = document.getElementById('modalTime');
+        const modalDesc = document.getElementById('modalDesc');
+        const modalClose = document.querySelector('.modal-close');
+
+        eventCards.forEach(card => {
+            card.addEventListener('click', () => {
+                modalTitle.textContent = card.getAttribute('data-title');
+                modalTime.textContent = "Saat: " + card.getAttribute('data-time');
+                modalDesc.textContent = card.getAttribute('data-desc');
+                modal.classList.add('active');
+            });
+        });
+        modalClose.addEventListener('click', () => modal.classList.remove('active'));
+        window.addEventListener('click', e => {
+            if (e.target === modal) modal.classList.remove('active');
+        });
+    </script>
+
+</body>
+
+</html>
